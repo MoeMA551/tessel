@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: tessel
+  datasource:
+    # Defaults match docker-compose.yml. On Render these come from environment variables.
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:tessel}
+    username: ${DB_USER:tessel}
+    password: ${DB_PASSWORD:tessel}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema; Hibernate only checks it
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}

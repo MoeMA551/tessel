@@ -1,0 +1,35 @@
+# Render Blueprint: in Render, choose New > Blueprint and pick this repo.
+# Creates the web service (built from the Dockerfile) and a PostgreSQL database.
+services:
+  - type: web
+    name: tessel
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: tessel-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: tessel-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: tessel-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: tessel-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: tessel-db
+          property: password
+
+databases:
+  - name: tessel-db
+    plan: free
+    databaseName: tessel
+    user: tessel
