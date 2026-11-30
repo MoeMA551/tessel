@@ -1,38 +1,54 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import App from './App.tsx'
+import { fireEvent, screen } from '@testing-library/react'
+import { aiko, employeeRoutes, managerRoutes, mockApi, renderAt } from './test/mockApi.tsx'
 
-function mockFetch(status: number, body: unknown) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockResolvedValue({
-      ok: status >= 200 && status < 300,
-      status,
-      json: () => Promise.resolve(body),
-    }),
-  )
-}
-
-describe('App', () => {
+describe('Login and roles', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('shows the database as up when the API answers', async () => {
-    mockFetch(200, { status: 'ok', database: 'up', time: '2026-11-30T00:00:00Z' })
-    render(<App />)
-    expect(await screen.findByText('Database: up')).toBeInTheDocument()
+  it('sends people who are not logged in to the login page', async () => {
+    mockApi({ 'GET /api/auth/me': { status: 401 } })
+    renderAt('/manager')
+    expect(await screen.findByText('Sign in to your account')).toBeInTheDocument()
   })
 
-  it('shows the database as down when the API returns 503', async () => {
-    mockFetch(503, { status: 'degraded', database: 'down', time: '2026-11-30T00:00:00Z' })
-    render(<App />)
-    expect(await screen.findByText('Database: down')).toBeInTheDocument()
+  it('sends an employee who opens /manager to their own home', async () => {
+    mockApi(employeeRoutes())
+    renderAt('/manager')
+    expect(await screen.findByText('Hi, Kenji')).toBeInTheDocument()
+    expect(screen.getByText('Manager: Aiko Tanaka')).toBeInTheDocument()
   })
 
-  it('shows an error when the API cannot be reached', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')))
-    render(<App />)
-    expect(await screen.findByText(/Can't reach the API/)).toBeInTheDocument()
+  it('shows a manager their team', async () => {
+    mockApi(managerRoutes())
+    renderAt('/')
+    expect(await screen.findByText('Front Desk team')).toBeInTheDocument()
+    expect(screen.getByText('1 person')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Team' }))
+    expect(screen.getByText('Kenji Sato')).toBeInTheDocument()
+  })
+
+  it('shows an error for a wrong password', async () => {
+    mockApi({
+      'GET /api/auth/me': { status: 401 },
+      'POST /api/auth/login': { status: 401, body: { error: 'Wrong email or password' } },
+    })
+    renderAt('/login')
+    fireEvent.change(await screen.findByLabelText(/Email/), { target: { value: 'aiko.tanaka@example.com' } })
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'wrong' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByText('Wrong email or password')).toBeInTheDocument()
+  })
+
+  it('logs in with a demo button and opens the right home', async () => {
+    mockApi({
+      ...managerRoutes(),
+      'GET /api/auth/me': { status: 401 },
+      'POST /api/auth/login': { status: 200, body: aiko },
+    })
+    renderAt('/login')
+    fireEvent.click(await screen.findByRole('button', { name: 'Manager — Aiko Tanaka' }))
+    expect(await screen.findByText('Front Desk team')).toBeInTheDocument()
   })
 })

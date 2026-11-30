@@ -10,13 +10,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.moema.tessel.security.SecurityConfig;
+
 /** Unit test: no real database needed. Runs with `mvn test`. */
 @WebMvcTest(HealthController.class)
+@Import(SecurityConfig.class) // use our real security rules: /api/health must stay public
 class HealthControllerTest {
 
     @Autowired

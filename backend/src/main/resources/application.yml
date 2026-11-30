@@ -8,10 +8,23 @@ spring:
     password: ${DB_PASSWORD:tessel}
   jpa:
     hibernate:
-      ddl-auto: validate   # Flyway owns the schema; Hibernate only checks it
+      ddl-auto: none   # Flyway owns the schema (db/migration); Hibernate never changes it
     open-in-view: false
   flyway:
     enabled: true
 
 server:
   port: ${PORT:8080}
+  # Render sits in front of the app over HTTPS; trust its X-Forwarded-* headers
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax
+
+tessel:
+  leave:
+    # Yearly vacation allowance given to anyone without a balance for that year yet
+    default-days: 25
